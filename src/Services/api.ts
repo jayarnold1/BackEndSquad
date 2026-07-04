@@ -40,7 +40,7 @@ const request = async <T = any>(
   }
 };
 
-// ==================== AUTH ====================
+// AUTH
 export const authApi = {
   login: (email: string, password: string) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
@@ -61,7 +61,7 @@ export const authApi = {
     request('/auth/profile', { method: 'PUT', body: JSON.stringify(data) }),
 };
 
-// ==================== APPOINTMENTS ====================
+// APPOINTMENTS
 export const appointmentApi = {
   getAll: () => request('/appointments'),
   getById: (id: string) => request(`/appointments/${id}`),
@@ -75,7 +75,7 @@ export const appointmentApi = {
     request(`/appointments/${id}`, { method: 'DELETE' }),
 };
 
-// ==================== DOCTORS / PUBLIC ====================
+// DOCTORS / PUBLIC
 export const publicApi = {
   getDoctors: (params?: { specialty?: string; search?: string }) => {
     const qs = params ? '?' + new URLSearchParams(params as any).toString() : '';
@@ -92,7 +92,7 @@ export const publicApi = {
   getServices: () => request('/public/services'),
 };
 
-// ==================== HEALTH RECORDS ====================
+// HEALTH RECORDS
 export const healthRecordApi = {
   getAll: () => request('/health-records'),
   getById: (id: string) => request(`/health-records/${id}`),
@@ -104,7 +104,7 @@ export const healthRecordApi = {
     request(`/health-records/${id}`, { method: 'DELETE' }),
 };
 
-// ==================== LAB RESULTS ====================
+// LAB RESULTS
 export const labResultApi = {
   getAll: () => request('/lab-results'),
   getById: (id: string) => request(`/lab-results/${id}`),
@@ -116,7 +116,7 @@ export const labResultApi = {
     request(`/lab-results/${id}`, { method: 'DELETE' }),
 };
 
-// ==================== PRESCRIPTIONS ====================
+// PRESCRIPTIONS
 export const prescriptionApi = {
   getAll: () => request('/prescriptions'),
   getById: (id: string) => request(`/prescriptions/${id}`),
@@ -126,7 +126,7 @@ export const prescriptionApi = {
     request(`/prescriptions/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
 };
 
-// ==================== CHAT ====================
+// CHAT
 export const chatApi = {
   getConversations: () => request('/chats'),
   getMessages: (doctorId: string) => request(`/chats/${doctorId}`),
@@ -136,7 +136,7 @@ export const chatApi = {
     request(`/chats/messages/${messageId}`, { method: 'DELETE' }),
 };
 
-// ==================== CART ====================
+// CART
 export const cartApi = {
   get: () => request('/cart'),
   addItem: (productId: string, quantity: number) =>
@@ -149,7 +149,7 @@ export const cartApi = {
     request('/cart/clear', { method: 'DELETE' }),
 };
 
-// ==================== ORDERS ====================
+// ORDERS
 export const orderApi = {
   getAll: () => request('/orders'),
   getById: (id: string) => request(`/orders/${id}`),
@@ -161,7 +161,7 @@ export const orderApi = {
     request(`/orders/${id}/cancel`, { method: 'PATCH' }),
 };
 
-// ==================== PAYMENTS ====================
+// PAYMENTS
 export const paymentApi = {
   initiate: (data: { orderId?: string; appointmentId?: string; amount: number; method: string }) =>
     request('/payments/initiate', { method: 'POST', body: JSON.stringify(data) }),
@@ -171,7 +171,7 @@ export const paymentApi = {
   getById: (id: string) => request(`/payments/${id}`),
 };
 
-// ==================== DONATIONS ====================
+// DONATIONS
 export const donationApi = {
   getAll: () => request('/donations'),
   create: (data: any) =>
@@ -180,7 +180,7 @@ export const donationApi = {
   getMyDonations: () => request('/donations/mine'),
 };
 
-// ==================== FORUM (COMMUNITY) ====================
+// FORUM (COMMUNITY)
 export const forumApi = {
   getAll: (params?: { search?: string; category?: string }) => {
     const qs = params ? '?' + new URLSearchParams(params as any).toString() : '';
@@ -199,7 +199,7 @@ export const forumApi = {
     request(`/forums/${forumId}/like`, { method: 'POST' }),
 };
 
-// ==================== EMERGENCY ====================
+// EMERGENCY
 export const emergencyApi = {
   trigger: (data: { location?: string; type?: string; notes?: string }) =>
     request('/emergency/trigger', { method: 'POST', body: JSON.stringify(data) }),
@@ -207,7 +207,7 @@ export const emergencyApi = {
     request(`/emergency/nearby?lat=${lat}&lng=${lng}`),
 };
 
-// ==================== REFERRALS ====================
+// REFERRALS
 export const referralApi = {
   getAll: () => request('/referrals'),
   create: (data: any) =>
@@ -217,7 +217,7 @@ export const referralApi = {
     request('/referrals/apply', { method: 'POST', body: JSON.stringify({ code }) }),
 };
 
-// ==================== REVIEWS ====================
+// REVIEWS
 export const reviewApi = {
   getByDoctor: (doctorId: string) => request(`/reviews/doctor/${doctorId}`),
   create: (data: any) =>
