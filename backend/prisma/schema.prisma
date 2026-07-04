@@ -1,0 +1,468 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+  DOCTOR
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+
+  @@map("appointment_status")
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  COMPLETED
+  CANCELLED
+
+  @@map("order_status")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  otp          String?  @map("otp")
+  otpExpires   DateTime? @map("otpExpires")
+  isVerified   Boolean  @default(false) @map("isVerified")
+  password     String?
+  fullName     String?  @map("fullName")
+  role         Role     @default(USER)
+  phone        String?
+  bloodType    String?  @map("bloodType")
+  profileImage String?  @map("profileImage")
+  googleId     String?  @unique @map("googleId")
+  isGoogleAccount Boolean @default(false) @map("isGoogleAccount")
+  resetToken   String?  @map("resetToken")
+  resetTokenExpires DateTime? @map("resetTokenExpires")
+  points       Int      @default(0)
+  createdAt    DateTime @default(now()) @map("createdAt")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updatedAt")
+
+  appointments    Appointment[]
+  healthRecords   HealthRecord[]
+  orders          Order[]
+  transactions    Transaction[]
+  messagesSent    Message[]      @relation("Sender")
+  messagesReceived Message[]     @relation("Receiver")
+  donations       BloodDonation[]
+  labResults      LabResult[]
+  referrals       Referral[]
+  cartItems       CartItem[]
+  prescriptions   Prescription[]
+  reviews         Review[]
+  redemptions     Redemption[]
+  activityLogs    ActivityLog[]
+  emergencyCalls  EmergencyCall[]
+  forumMessages   ForumMessage[]
+  forumMessageLikes ForumMessageLike[]
+
+  @@map("User")
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  itemType  String   @map("item_type") // 'medicine' or 'equipment'
+  itemId    Int      @map("item_id")
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("cart_items")
+}
+
+model Doctor {
+  id              Int      @id @default(autoincrement())
+  name            String
+  specialty       String
+  email           String?  @unique
+  phone           String?
+  experienceYears Int?     @map("experience_years")
+  rating          Float?   @default(0.0)
+  reviewCount     Int?     @default(0) @map("review_count")
+  location        String?
+  imageUrl        String?  @map("image_url")
+  available       Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  appointments Appointment[]
+  referrals    Referral[]
+  prescriptions Prescription[]
+  reviews      Review[]
+  schedules    DoctorSchedule[]
+
+  @@map("doctors")
+}
+
+model DoctorSchedule {
+  id        Int      @id @default(autoincrement())
+  doctorId  Int      @map("doctor_id")
+  dayOfWeek String   @map("day_of_week") // Monday, Tuesday, etc.
+  startTime String   @map("start_time")   // e.g., "09:00"
+  endTime   String   @map("end_time")     // e.g., "10:00"
+  isBooked  Boolean  @default(false) @map("is_booked")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("doctor_schedules")
+}
+
+model Appointment {
+  id              Int               @id @default(autoincrement())
+  userId          String            @map("user_id")
+  doctorId        Int               @map("doctor_id")
+  appointmentDate DateTime          @map("appointment_date") @db.Date
+  appointmentTime String            @map("appointment_time")
+  department      String?
+  reason          String?
+  location        String?
+  status          AppointmentStatus @default(PENDING)
+  cardNumber      String?           @unique @map("card_number")
+  notes           String?
+  createdAt       DateTime          @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("appointments")
+}
+
+model HealthRecord {
+  id            Int      @id @default(autoincrement())
+  userId        String   @map("user_id")
+  recordDate    DateTime @default(now()) @map("record_date") @db.Date
+  bloodPressure String?  @map("blood_pressure")
+  heartRate     Int?     @map("heart_rate")
+  temperature   Float?
+  weight        Float?
+  height        Float?
+  bloodSugar    Int?     @map("blood_sugar")
+  symptoms      String?
+  feelings      String?
+  diagnosis     String?
+  prescription  String?
+  notes         String?
+  doctorNotes   String?  @map("doctor_notes")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("health_records")
+}
+
+model Medicine {
+  id          Int      @id @default(autoincrement())
+  hospitalId  Int?     @map("hospital_id")
+  name        String
+  description String?
+  price       Float
+  stock       Int      @default(0)
+  minStock    Int      @default(10) @map("min_stock")
+  category    String?
+  imageUrl    String?  @map("image_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  hospital Hospital? @relation(fields: [hospitalId], references: [id], onDelete: SetNull)
+
+  @@map("medicines")
+}
+
+model MedicalEquipment {
+  id          Int      @id @default(autoincrement())
+  hospitalId  Int?     @map("hospital_id")
+  name        String
+  description String?
+  price       Float
+  stock       Int      @default(0)
+  minStock    Int      @default(5) @map("min_stock")
+  category    String?
+  imageUrl    String?  @map("image_url")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  hospital Hospital? @relation(fields: [hospitalId], references: [id], onDelete: SetNull)
+
+  @@map("medical_equipment")
+}
+
+model Hospital {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String
+  latitude  Float
+  longitude Float
+  phone     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  bloodStocks BloodStock[]
+  medicines   Medicine[]
+  equipment   MedicalEquipment[]
+
+  @@map("hospitals")
+}
+
+model BloodStock {
+  id         Int      @id @default(autoincrement())
+  hospitalId Int      @map("hospital_id")
+  bloodType  String   @map("blood_type")
+  stock      Int      @default(0)
+  minStock   Int      @default(10) @map("min_stock")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
+
+  hospital Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+
+  @@unique([hospitalId, bloodType])
+  @@map("blood_stock")
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  userId          String      @map("user_id")
+  totalAmount     Float       @map("total_amount")
+  status          OrderStatus @default(PENDING)
+  paymentMethod   String?     @map("payment_method")
+  deliveryMethod  String      @default("PICKUP") @map("delivery_method") // PICKUP, DELIVERY
+  deliveryAddress String?     @map("delivery_address")
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items OrderItem[]
+  transactions Transaction[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   Int      @map("order_id")
+  itemType  String   @map("item_type") // 'medicine' or 'equipment'
+  itemId    Int      @map("item_id")
+  quantity  Int
+  price     Float
+  createdAt DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+}
+
+model Transaction {
+  id            Int      @id @default(autoincrement())
+  orderId       Int      @map("order_id")
+  userId        String   @map("user_id")
+  amount        Float
+  paymentMethod String   @map("payment_method") // QRIS, BANK_TRANSFER, OVO, GOPAY
+  status        String   @default("SUCCESS")    // SUCCESS, FAILED
+  referenceId   String   @unique @map("reference_id") // ID unik transaksi
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
+}
+
+model Message {
+  id          Int      @id @default(autoincrement())
+  senderId    String   @map("sender_id")
+  receiverId  String?  @map("receiver_id")
+  message     String
+  messageType String   @default("text") @map("message_type")
+  isRead      Boolean  @default(false) @map("is_read")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  sender   User  @relation("Sender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User? @relation("Receiver", fields: [receiverId], references: [id], onDelete: SetNull)
+
+  @@map("messages")
+}
+
+model BloodDonation {
+  id           Int      @id @default(autoincrement())
+  userId       String   @map("user_id")
+  donationDate DateTime @default(now()) @map("donation_date") @db.Date
+  bloodType    String?  @map("blood_type")
+  location     String?
+  pointsEarned Int      @default(50) @map("points_earned")
+  status       String   @default("completed")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("blood_donations")
+}
+
+model LabResult {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  testName  String   @map("test_name")
+  testDate  DateTime @default(now()) @map("test_date") @db.Date
+  category  String?
+  status    String   @default("Normal")
+  fileUrl   String?  @map("file_url")
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("lab_results")
+}
+
+model Referral {
+  id               Int      @id @default(autoincrement())
+  userId           String   @map("user_id")
+  referredToDoctor Int?     @map("referred_to_doctor")
+  specialistType   String?  @map("specialist_type")
+  reason           String?
+  urgency          String   @default("routine")
+  status           String   @default("ACTIVE") // ACTIVE, EXPIRED, EXTENDED
+  expiryDate       DateTime @default(now()) @map("expiry_date")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctor Doctor? @relation(fields: [referredToDoctor], references: [id], onDelete: SetNull)
+
+  @@map("referrals")
+}
+
+model Prescription {
+  id           Int      @id @default(autoincrement())
+  userId       String   @map("user_id")
+  doctorId     Int      @map("doctor_id")
+  medication   String
+  dosage       String
+  instructions String?
+  status       String   @default("active") // active, redeemed
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("prescriptions")
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  doctorId  Int      @map("doctor_id")
+  rating    Int      @default(5)
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+model Reward {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  pointsCost  Int      @map("points_cost")
+  stock       Int      @default(0)
+  image       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  redemptions Redemption[]
+
+  @@map("rewards")
+}
+
+model Redemption {
+  id          Int      @id @default(autoincrement())
+  userId      String   @map("user_id")
+  rewardId    Int      @map("reward_id")
+  pointsSpent Int      @map("points_spent")
+  status      String   @default("pending") // pending, completed
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reward Reward @relation(fields: [rewardId], references: [id], onDelete: Cascade)
+
+  @@map("redemptions")
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  action    String   // e.g., "LOGIN", "UPDATE_PROFILE", "DONATION"
+  details   String?
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("activity_logs")
+}
+
+model EmergencyCall {
+  id        Int      @id @default(autoincrement())
+  userId    String   @map("user_id")
+  location  String?  // Koordinat atau alamat jika tersedia
+  status    String   @default("PENDING") // PENDING, DISPATCHED, COMPLETED
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("emergency_calls")
+}
+
+model Forum {
+  id          Int      @id @default(autoincrement())
+  name        String   // Nama grup, e.g., "Komunitas Diabetes"
+  description String?
+  category    String?  // e.g., "DIABETES", "HEART", "GENERAL"
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  messages ForumMessage[]
+
+  @@map("forums")
+}
+
+model ForumMessage {
+  id        Int      @id @default(autoincrement())
+  forumId   Int      @map("forum_id")
+  userId    String   @map("user_id")
+  parentId  Int?     @map("parent_id")
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  forum     Forum          @relation(fields: [forumId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    ForumMessage?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   ForumMessage[] @relation("Replies")
+  likes     ForumMessageLike[]
+
+  @@map("forum_messages")
+}
+
+model ForumMessageLike {
+  id        Int      @id @default(autoincrement())
+  messageId Int      @map("message_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  message   ForumMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@map("forum_message_likes")
+}
